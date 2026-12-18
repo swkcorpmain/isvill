@@ -7,6 +7,7 @@
 <div class="max-w-sm mx-auto space-y-4">
     <div class="thermal-receipt bg-white border border-slate-200 rounded-2xl p-5 shadow-sm font-mono text-xs text-slate-800 space-y-3">
         <div class="text-center border-b border-dashed border-slate-300 pb-3">
+            <img src="{{ asset('images/logo-isvill.jpg') }}" alt="Logo {{ $setting->foundation_name }}" class="w-12 h-12 mx-auto mb-1.5 object-contain">
             <h3 class="text-sm font-bold uppercase">{{ $setting->foundation_name }}</h3>
             <p class="text-[11px] text-slate-500">Koperasi Pondok Pesantren</p>
             <p class="mt-1 font-semibold">{{ $transaction->receipt_number }}</p>

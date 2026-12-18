@@ -70,7 +70,8 @@
             <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 max-h-80 overflow-y-auto pr-1">
                 @foreach($products as $p)
                     <button type="button"
-                        onclick='addToCart(@json(["id" => $p->id, "name" => $p->name, "barcode" => $p->barcode, "price" => $p->price, "stock" => $p->stock]))'
+                        data-product="{{ json_encode(['id' => $p->id, 'name' => $p->name, 'barcode' => $p->barcode, 'price' => $p->price, 'stock' => $p->stock]) }}"
+                        onclick="addToCart(JSON.parse(this.dataset.product))"
                         @disabled($p->stock <= 0)
                         class="text-left p-3 rounded-xl border border-slate-200 hover:border-emerald-500 hover:bg-emerald-50/40 disabled:opacity-45 transition cursor-pointer">
                         <div class="text-[11px] font-mono text-slate-400 truncate">{{ $p->barcode }}</div>

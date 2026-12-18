@@ -1,14 +1,24 @@
+@php
+    $foundationName = \App\Models\CooperativeSetting::foundationName();
+@endphp
 <!DOCTYPE html>
 <html lang="id">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Daftar Donatur / Wali Santri - Koperasi Santri</title>
+    <title>Daftar Donatur / Wali Santri - {{ $foundationName }}</title>
+    <link rel="icon" type="image/jpeg" href="{{ asset('images/logo-isvill.jpg') }}">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="bg-slate-100 min-h-screen flex items-center justify-center p-4">
     <div class="w-full max-w-md bg-white rounded-2xl shadow-lg p-6 sm:p-8 border border-slate-200">
-        <span class="inline-block px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-semibold mb-3">Portal Donatur & Wali</span>
+        <div class="flex items-center gap-3 mb-4">
+            <img src="{{ asset('images/logo-isvill.jpg') }}" alt="Logo {{ $foundationName }}" class="w-12 h-12 rounded-xl border border-slate-200 bg-white p-0.5 object-contain shrink-0">
+            <div>
+                <span class="inline-block px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-semibold">Portal Donatur & Wali</span>
+                <p class="text-xs font-semibold text-slate-600 mt-0.5">{{ $foundationName }}</p>
+            </div>
+        </div>
         <h1 class="text-xl font-bold text-slate-900">Buat Akun Baru</h1>
         <p class="text-sm text-slate-500 mt-1">Untuk kirim titipan santri atau donasi umum via QRIS/VA.</p>
 

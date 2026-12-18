@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Schema;
 
 class CooperativeSetting extends Model
 {
@@ -40,7 +41,7 @@ class CooperativeSetting extends Model
         return static::query()->firstOrCreate(
             ['id' => 1],
             [
-                'foundation_name' => 'Koperasi Pondok Pesantren',
+                'foundation_name' => 'Pondok Pesantren Modern Islamic Village',
                 'admin_fee_type' => self::FEE_FIXED,
                 'admin_fee_value' => 2500,
                 'admin_fee_bearer' => self::BEARER_SENDER,
@@ -50,6 +51,22 @@ class CooperativeSetting extends Model
                 'admin_fee_revenue' => 0,
             ]
         );
+    }
+
+    /**
+     * Return the configured foundation name without failing if migrations have not run yet.
+     */
+    public static function foundationName(): string
+    {
+        try {
+            if (Schema::hasTable('cooperative_settings')) {
+                return static::current()->foundation_name;
+            }
+        } catch (\Throwable) {
+            // Fall back when the settings table is unavailable (e.g. unmigrated test DB).
+        }
+
+        return 'Pondok Pesantren Modern Islamic Village';
     }
 
     /**

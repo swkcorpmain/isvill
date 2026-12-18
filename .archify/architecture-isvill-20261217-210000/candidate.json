@@ -1,0 +1,212 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Arsitektur Sistem Koperasi Pesantren (isvill)",
+    "output": ".archify/architecture-isvill-20261217-210000/isvill-architecture.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/swkcorpmain/isvill.git",
+      "revision": "b4a221a8f8a452b86ef22dc055da309dc79a5d2d"
+    }
+  },
+  "components": [
+    {
+      "id": "wali",
+      "type": "external",
+      "label": "Wali & Santri",
+      "sublabel": "Top-up QRIS/VA & Dompet",
+      "icon": "person",
+      "pos": [340, 48],
+      "sources": [
+        { "path": "routes/web.php", "line": 41, "end_line": 57 }
+      ]
+    },
+    {
+      "id": "staff",
+      "type": "external",
+      "label": "Pengurus, Admin & Kasir",
+      "sublabel": "ACC, Keuangan & POS Toko",
+      "icon": "briefcase",
+      "pos": [590, 48],
+      "sources": [
+        { "path": "routes/web.php", "line": 60, "end_line": 99 }
+      ]
+    },
+    {
+      "id": "web_ui",
+      "type": "frontend",
+      "label": "Blade + Tailwind CSS v4",
+      "sublabel": "Web Responsif & Struk Thermal",
+      "pos": [440, 200],
+      "sources": [
+        { "path": "resources/css/app.css", "line": 1, "end_line": 27 },
+        { "path": "routes/web.php", "line": 13, "end_line": 29 }
+      ]
+    },
+    {
+      "id": "middleware",
+      "type": "security",
+      "label": "Auth & EnsureUserRole",
+      "sublabel": "5 Role + CSRF Except Webhook",
+      "pos": [440, 340],
+      "sources": [
+        { "path": "app/Http/Middleware/EnsureUserRole.php", "line": 9, "end_line": 31 },
+        { "path": "bootstrap/app.php", "line": 14, "end_line": 23 }
+      ]
+    },
+    {
+      "id": "funding_ctrl",
+      "type": "backend",
+      "label": "Wali & Payment Controller",
+      "sublabel": "Tagihan Masuk & Webhook Flip",
+      "pos": [120, 500],
+      "sources": [
+        { "path": "app/Http/Controllers/WaliDonaturController.php", "line": 74, "end_line": 90 },
+        { "path": "app/Http/Controllers/PaymentController.php", "line": 54, "end_line": 72 }
+      ]
+    },
+    {
+      "id": "ops_ctrl",
+      "type": "backend",
+      "label": "Santri, Pengurus & Admin Ctrl",
+      "sublabel": "Pengajuan, ACC & Jadwal",
+      "pos": [700, 660],
+      "sources": [
+        { "path": "app/Http/Controllers/SantriController.php", "line": 70, "end_line": 90 },
+        { "path": "app/Http/Controllers/PengurusController.php", "line": 99, "end_line": 119 },
+        { "path": "app/Http/Controllers/AdminKeuanganController.php", "line": 81, "end_line": 140 }
+      ]
+    },
+    {
+      "id": "kasir_ctrl",
+      "type": "backend",
+      "label": "KasirPosController",
+      "sublabel": "Lookup Barcode, POS & Stok",
+      "pos": [440, 500],
+      "sources": [
+        { "path": "app/Http/Controllers/KasirPosController.php", "line": 48, "end_line": 125 }
+      ]
+    },
+    {
+      "id": "disb_svc",
+      "type": "backend",
+      "label": "DisbursementService",
+      "sublabel": "Hold, ACC, Flip/Manual & Jadwal",
+      "pos": [700, 940],
+      "sources": [
+        { "path": "app/Services/DisbursementService.php", "line": 22, "end_line": 90 }
+      ]
+    },
+    {
+      "id": "wallet_svc",
+      "type": "backend",
+      "label": "WalletService",
+      "sublabel": "DB::transaction + lockForUpdate",
+      "pos": [440, 660],
+      "sources": [
+        { "path": "app/Services/WalletService.php", "line": 24, "end_line": 88 },
+        { "path": "app/Services/WalletService.php", "line": 285, "end_line": 350 }
+      ]
+    },
+    {
+      "id": "flip_svc",
+      "type": "cloud",
+      "label": "FlipGatewayService",
+      "sublabel": "API v2/v3 & Simulator Lokal",
+      "tag": "Sandbox / Live",
+      "pos": [120, 660],
+      "sources": [
+        { "path": "app/Services/FlipGatewayService.php", "line": 13, "end_line": 44 },
+        { "path": "app/Services/FlipGatewayService.php", "line": 56, "end_line": 85 },
+        { "path": "app/Services/FlipGatewayService.php", "line": 116, "end_line": 137 }
+      ]
+    },
+    {
+      "id": "db",
+      "type": "database",
+      "label": "SQLite / MySQL Database",
+      "sublabel": "Saldo, Ledger, POS & Stok",
+      "pos": [440, 810],
+      "sources": [
+        { "path": "database/migrations/2026_12_03_000004_create_funding_and_ledger_tables.php", "line": 11, "end_line": 50 }
+      ]
+    },
+    {
+      "id": "flip_api",
+      "type": "external",
+      "label": "Flip for Business API",
+      "sublabel": "QRIS, VA & E-Wallet Disbursement",
+      "pos": [120, 48],
+      "sources": [
+        { "path": "app/Services/FlipGatewayService.php", "line": 18, "end_line": 23 }
+      ]
+    },
+    {
+      "id": "pos_hw",
+      "type": "external",
+      "label": "Scanner & Printer Thermal",
+      "sublabel": "Barcode Kartu/Produk & 58/80mm",
+      "pos": [1000, 500],
+      "sources": [
+        { "path": "resources/css/app.css", "line": 13, "end_line": 27 }
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Laravel 12 Application (isvill)",
+      "wraps": ["web_ui", "middleware", "funding_ctrl", "ops_ctrl", "kasir_ctrl", "disb_svc", "wallet_svc", "flip_svc", "db"]
+    },
+    {
+      "kind": "security-group",
+      "label": "Auth, Role Guard & CSRF",
+      "wraps": ["middleware"]
+    }
+  ],
+  "connections": [
+    { "id": "wali-to-ui", "from": "wali", "to": "web_ui", "label": "Top-up & Dompet", "variant": "emphasis" },
+    { "id": "staff-to-ui", "from": "staff", "to": "web_ui", "label": "ACC, Admin & POS", "variant": "emphasis" },
+    { "id": "ui-to-mw", "from": "web_ui", "to": "middleware", "label": "HTTP + Session", "variant": "security" },
+    { "id": "mw-to-funding", "from": "middleware", "to": "funding_ctrl", "label": "Wali / Admin" },
+    { "id": "mw-to-ops", "from": "middleware", "to": "ops_ctrl", "label": "Santri / Pengurus / Admin" },
+    { "id": "mw-to-kasir", "from": "middleware", "to": "kasir_ctrl", "label": "Kasir / Admin" },
+    { "id": "funding-to-flip", "from": "funding_ctrl", "to": "flip_svc", "label": "Buat Tagihan" },
+    { "id": "funding-to-wallet", "from": "funding_ctrl", "to": "wallet_svc", "label": "Kredit Idempoten" },
+    { "id": "ops-to-disb", "from": "ops_ctrl", "to": "disb_svc", "label": "Ajukan, ACC & Jadwal" },
+    { "id": "disb-to-wallet", "from": "disb_svc", "to": "wallet_svc", "label": "Hold & Debit" },
+    { "id": "disb-to-flip", "from": "disb_svc", "to": "flip_svc", "label": "Kirim E-Wallet", "variant": "dashed" },
+    { "id": "kasir-to-wallet", "from": "kasir_ctrl", "to": "wallet_svc", "label": "Checkout Atomik" },
+    { "id": "kasir-to-hw", "from": "kasir_ctrl", "to": "pos_hw", "label": "Scan & Struk", "variant": "dashed" },
+    { "id": "wallet-to-db", "from": "wallet_svc", "to": "db", "label": "Lock & Ledger", "variant": "emphasis" },
+    { "id": "flip-to-api", "from": "flip_svc", "to": "flip_api", "label": "HTTPS jika Key Terisi", "variant": "dashed" },
+    { "id": "api-to-webhook", "from": "flip_api", "to": "funding_ctrl", "label": "Webhook + Token", "variant": "security" }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Alur Dana & Ledger Atomik",
+      "items": [
+        "Setoran QRIS/VA dihitung biaya adminnya di CooperativeSetting dan dikreditkan idempoten via WalletService::markFundingPaid.",
+        "Belanja POS mengunci saldo santri serta stok barang dengan lockForUpdate() sebelum menulis WalletLedger dan StockMovement."
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Kontrol Pencairan E-Wallet",
+      "items": [
+        "Pengajuan di luar jadwal dan batch jadwal menahan saldo (held_balance) agar saldo tidak terpakai ganda.",
+        "Pencairan wajib melewati ACC Pengurus Santri sebelum Admin Keuangan mengeksekusi via Flip API atau transfer manual."
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Batas Keamanan & Mode Flip",
+      "items": [
+        "EnsureUserRole membatasi akses berdasarkan 5 role pengguna pada seluruh rute terproteksi.",
+        "POST /webhooks/flip dikecualikan dari CSRF dan diverifikasi menggunakan FLIP_VALIDATION_TOKEN; tanpa FLIP_API_KEY, FlipGatewayService memakai simulator lokal."
+      ]
+    }
+  ]
+}

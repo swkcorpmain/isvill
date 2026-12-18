@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "97080910-6c70-47c2-9390-e684634eb448",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "C:\\Project\\isvill\\.archify\\architecture-isvill-20261217-210000\\candidate.json",
+  "output": "C:\\Project\\isvill\\.archify\\architecture-isvill-20261217-210000\\isvill-architecture.html",
+  "specification": {
+    "sha256": "c57a626ed5518c39f956d94bcf7f5df4f653ecba3c47146f369b1527348890a3",
+    "bytes": 7884
+  },
+  "artifact": {
+    "sha256": "4d89f2a0f0832d19943c5fe532a5db0fdcceae5045de84f96c8764d2d7545663",
+    "bytes": 973249
+  }
+}

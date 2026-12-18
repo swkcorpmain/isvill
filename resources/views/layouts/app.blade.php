@@ -1,28 +1,31 @@
+@php
+    $user = auth()->user();
+    $setting = \App\Models\CooperativeSetting::current();
+@endphp
 <!DOCTYPE html>
 <html lang="id">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'Koperasi Santri')</title>
+    <title>@yield('title', $setting->foundation_name)</title>
+    <link rel="icon" type="image/jpeg" href="{{ asset('images/logo-isvill.jpg') }}">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="bg-slate-50 text-slate-800 antialiased min-h-screen">
-    @php
-        $user = auth()->user();
-        $setting = \App\Models\CooperativeSetting::current();
-    @endphp
-
     <div class="min-h-screen flex flex-col lg:flex-row">
         <!-- Mobile Sidebar Backdrop -->
         <div id="sidebar-backdrop" class="fixed inset-0 bg-slate-900/50 z-30 hidden lg:hidden" onclick="toggleSidebar(false)"></div>
 
         <!-- Sidebar -->
-        <aside id="app-sidebar" class="fixed inset-y-0 left-0 z-40 w-64 bg-emerald-950 text-emerald-50 transform -translate-x-full transition-transform duration-200 ease-in-out lg:translate-x-0 lg:static lg:inset-auto flex flex-col shrink-0 print:hidden">
-            <div class="px-5 py-5 border-b border-emerald-800/70 flex items-center justify-between">
-                <div>
-                    <p class="text-xs uppercase tracking-wider text-emerald-300 font-semibold">Ekosistem Pesantren</p>
-                    <h1 class="text-lg font-bold text-white leading-tight">{{ $setting->foundation_name }}</h1>
+        <aside id="app-sidebar" class="fixed inset-y-0 left-0 z-40 w-64 bg-emerald-950 text-emerald-50 transform -translate-x-full transition-transform duration-200 ease-in-out lg:translate-x-0 lg:sticky lg:top-0 lg:h-screen lg:self-start lg:inset-auto flex flex-col shrink-0 print:hidden">
+            <div class="px-4 py-4 border-b border-emerald-800/70 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-3 min-w-0">
+                    <img src="{{ asset('images/logo-isvill.jpg') }}" alt="Logo {{ $setting->foundation_name }}" class="w-11 h-11 rounded-xl bg-white p-0.5 object-contain shrink-0 shadow-sm">
+                    <div class="min-w-0">
+                        <p class="text-[11px] uppercase tracking-wider text-emerald-300 font-semibold">Koperasi Pesantren</p>
+                        <h1 class="text-sm font-bold text-white leading-snug">{{ $setting->foundation_name }}</h1>
+                    </div>
                 </div>
                 <button type="button" class="lg:hidden text-emerald-200 hover:text-white p-1" onclick="toggleSidebar(false)" aria-label="Tutup menu">
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>

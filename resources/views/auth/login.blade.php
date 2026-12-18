@@ -1,16 +1,26 @@
+@php
+    $foundationName = \App\Models\CooperativeSetting::foundationName();
+@endphp
 <!DOCTYPE html>
 <html lang="id">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Masuk - Koperasi Santri</title>
+    <title>Masuk - {{ $foundationName }}</title>
+    <link rel="icon" type="image/jpeg" href="{{ asset('images/logo-isvill.jpg') }}">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="bg-slate-100 min-h-screen flex items-center justify-center p-4">
     <div class="w-full max-w-4xl grid grid-cols-1 md:grid-cols-2 bg-white rounded-2xl shadow-lg overflow-hidden border border-slate-200">
         <div class="bg-emerald-900 text-white p-6 sm:p-8 flex flex-col justify-between">
             <div>
-                <span class="inline-block px-3 py-1 rounded-full bg-emerald-800 text-emerald-200 text-xs font-semibold mb-4">Koperasi Pondok Pesantren</span>
+                <div class="flex items-center gap-3.5 mb-5">
+                    <img src="{{ asset('images/logo-isvill.jpg') }}" alt="Logo {{ $foundationName }}" class="w-14 h-14 rounded-2xl bg-white p-1 object-contain shrink-0 shadow-md">
+                    <div>
+                        <span class="inline-block px-2.5 py-0.5 rounded-full bg-emerald-800 text-emerald-200 text-[11px] font-semibold">Koperasi Pondok Pesantren</span>
+                        <p class="mt-1 text-sm font-bold text-white leading-snug">{{ $foundationName }}</p>
+                    </div>
+                </div>
                 <h1 class="text-2xl sm:text-3xl font-bold leading-tight">Sistem Donasi, Uang Saku & POS Koperasi Santri</h1>
                 <p class="mt-3 text-sm text-emerald-100/90 leading-relaxed">
                     Kelola titipan wali santri via QRIS/VA, penyaluran berkala ke e-wallet (DANA, GoPay, ShopeePay), ACC pengurus, hingga belanja koperasi dengan barcode kartu santri.

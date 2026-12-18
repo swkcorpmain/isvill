@@ -50,11 +50,24 @@
         <div class="border border-emerald-200 bg-emerald-50/50 rounded-xl p-4 sm:p-5 text-center space-y-3">
             @if($transaction->payment_channel === 'qris')
                 <p class="text-sm font-semibold text-slate-800">Scan QRIS di bawah ini dengan aplikasi Bank / E-Wallet Anda</p>
-                <div class="inline-block bg-white p-4 rounded-xl border border-slate-200">
-                    <div id="qris-preview" class="w-44 h-44 mx-auto bg-slate-100 rounded-lg flex flex-col items-center justify-center text-xs text-slate-500 p-2 break-all">
+                <div class="inline-block bg-white p-4 rounded-xl border border-slate-200 shadow-xs space-y-2">
+                    <div class="text-xs font-bold tracking-wider uppercase text-slate-700">QRIS — {{ \App\Models\CooperativeSetting::foundationName() }}</div>
+                    <div
+                        id="qris-preview"
+                        data-qris-value="{{ $transaction->payment_code_or_qr }}"
+                        class="w-48 h-48 mx-auto bg-white rounded-lg flex flex-col items-center justify-center text-xs text-slate-500 p-2 break-all"
+                    >
                         <span class="font-bold text-slate-800 mb-1">QRIS CODE</span>
                         <span class="text-[10px] leading-tight">{{ \Illuminate\Support\Str::limit($transaction->payment_code_or_qr, 60) }}</span>
                     </div>
+                    <div class="text-[11px] font-mono text-slate-500">Ref: {{ $transaction->reference_code }}</div>
+                    <a
+                        id="qris-download-link"
+                        download="qris-{{ $transaction->reference_code }}.png"
+                        class="hidden inline-block text-xs font-semibold text-emerald-700 hover:underline"
+                    >
+                        Unduh Gambar QRIS
+                    </a>
                 </div>
             @else
                 <p class="text-sm font-semibold text-slate-800">Nomor Virtual Account</p>

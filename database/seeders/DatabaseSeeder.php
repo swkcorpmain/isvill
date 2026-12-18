@@ -17,7 +17,7 @@ class DatabaseSeeder extends Seeder
         CooperativeSetting::query()->updateOrCreate(
             ['id' => 1],
             [
-                'foundation_name' => 'Koperasi Santri Al-Hikmah',
+                'foundation_name' => 'Pondok Pesantren Modern Islamic Village',
                 'admin_fee_type' => CooperativeSetting::FEE_FIXED,
                 'admin_fee_value' => 2500,
                 'admin_fee_bearer' => CooperativeSetting::BEARER_SENDER,
