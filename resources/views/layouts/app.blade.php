@@ -34,9 +34,53 @@
 
             <nav class="flex-1 px-3 py-4 space-y-1 overflow-y-auto text-sm">
                 @if($user && $user->hasRole(\App\Models\User::ROLE_ADMIN_KEUANGAN))
-                    <a href="{{ route('admin.dashboard') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-lg transition {{ request()->routeIs('admin.*') ? 'bg-emerald-800 text-white font-semibold' : 'text-emerald-100 hover:bg-emerald-900' }}">
-                        <span>Dashboard Keuangan</span>
-                    </a>
+                    @php($adminMenuExpanded = request()->routeIs('admin.*'))
+                    <div class="space-y-1">
+                        <button type="button" id="admin-menu-toggle" onclick="toggleAdminMenu()"
+                            class="w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-lg transition text-emerald-100 hover:bg-emerald-900"
+                            aria-expanded="{{ $adminMenuExpanded ? 'true' : 'false' }}" aria-controls="admin-submenu">
+                            <span>Admin Keuangan</span>
+                            <svg id="admin-menu-chevron" class="w-4 h-4 transition-transform {{ $adminMenuExpanded ? 'rotate-180' : '' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m19 9-7 7-7-7"/>
+                            </svg>
+                        </button>
+                        <div id="admin-submenu" class="{{ $adminMenuExpanded ? '' : 'hidden' }} ml-2 border-l border-emerald-800 pl-2 space-y-1">
+                            <a href="{{ route('admin.dashboard') }}" class="flex items-center gap-3 px-3 py-2 rounded-lg text-xs transition {{ request()->routeIs('admin.dashboard') ? 'bg-emerald-800 text-white font-semibold' : 'text-emerald-200 hover:bg-emerald-900 hover:text-white' }}">
+                                <span>Dashboard Keuangan</span>
+                            </a>
+                            <a href="{{ route('admin.ledger') }}" class="flex items-center gap-3 px-3 py-2 rounded-lg text-xs transition {{ request()->routeIs('admin.ledger*') ? 'bg-emerald-800 text-white font-semibold' : 'text-emerald-200 hover:bg-emerald-900 hover:text-white' }}">
+                                <span>Buku Besar Keuangan</span>
+                            </a>
+                        </div>
+                    </div>
+                @endif
+
+                @if($user && $user->hasRole(\App\Models\User::ROLE_ADMIN_WEBSITE))
+                    @php($websiteMenuExpanded = request()->routeIs('website.*'))
+                    <div class="space-y-1">
+                        <button type="button" id="website-menu-toggle" onclick="toggleWebsiteMenu()"
+                            class="w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-lg transition text-emerald-100 hover:bg-emerald-900"
+                            aria-expanded="{{ $websiteMenuExpanded ? 'true' : 'false' }}" aria-controls="website-submenu">
+                            <span>Admin Website</span>
+                            <svg id="website-menu-chevron" class="w-4 h-4 transition-transform {{ $websiteMenuExpanded ? 'rotate-180' : '' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m19 9-7 7-7-7"/>
+                            </svg>
+                        </button>
+                        <div id="website-submenu" class="{{ $websiteMenuExpanded ? '' : 'hidden' }} ml-2 border-l border-emerald-800 pl-2 space-y-1">
+                            <a href="{{ route('website.dashboard') }}" class="flex items-center gap-3 px-3 py-2 rounded-lg text-xs transition {{ request()->routeIs('website.dashboard') ? 'bg-emerald-800 text-white font-semibold' : 'text-emerald-200 hover:bg-emerald-900 hover:text-white' }}">
+                                <span>Parameter Biaya Transaksi</span>
+                            </a>
+                            <a href="{{ route('website.users.index') }}" class="flex items-center gap-3 px-3 py-2 rounded-lg text-xs transition {{ request()->routeIs('website.users*') ? 'bg-emerald-800 text-white font-semibold' : 'text-emerald-200 hover:bg-emerald-900 hover:text-white' }}">
+                                <span>User Baru</span>
+                            </a>
+                            <a href="{{ route('website.roles') }}" class="flex items-center gap-3 px-3 py-2 rounded-lg text-xs transition {{ request()->routeIs('website.roles') ? 'bg-emerald-800 text-white font-semibold' : 'text-emerald-200 hover:bg-emerald-900 hover:text-white' }}">
+                                <span>Role</span>
+                            </a>
+                            <a href="{{ route('website.user-roles') }}" class="flex items-center gap-3 px-3 py-2 rounded-lg text-xs transition {{ request()->routeIs('website.user-roles') || request()->routeIs('website.users.roles.*') ? 'bg-emerald-800 text-white font-semibold' : 'text-emerald-200 hover:bg-emerald-900 hover:text-white' }}">
+                                <span>User Role</span>
+                            </a>
+                        </div>
+                    </div>
                 @endif
 
                 @if($user && $user->hasRole([\App\Models\User::ROLE_PENGURUS_SANTRI, \App\Models\User::ROLE_ADMIN_KEUANGAN]))
@@ -69,7 +113,7 @@
 
             @if($user)
                 <div class="p-4 border-t border-emerald-800/70 bg-emerald-900/40">
-                    <div class="text-xs text-emerald-300">{{ $user->roleLabel() }}</div>
+                    <div class="text-xs text-emerald-300">{{ $user->rolesLabel() }}</div>
                     <div class="font-semibold text-white truncate">{{ $user->name }}</div>
                     <form action="{{ route('logout') }}" method="POST" class="mt-3">
                         @csrf
@@ -97,7 +141,7 @@
                 </div>
                 @if($user)
                     <div class="hidden sm:flex items-center gap-2 text-xs">
-                        <span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-semibold">{{ $user->roleLabel() }}</span>
+                        <span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-semibold">{{ $user->rolesLabel() }}</span>
                     </div>
                 @endif
             </header>
@@ -126,6 +170,30 @@
     </div>
 
     <script>
+        function toggleAdminMenu() {
+            const button = document.getElementById('admin-menu-toggle');
+            const submenu = document.getElementById('admin-submenu');
+            const chevron = document.getElementById('admin-menu-chevron');
+            if (!button || !submenu || !chevron) return;
+
+            const expanded = button.getAttribute('aria-expanded') === 'true';
+            button.setAttribute('aria-expanded', expanded ? 'false' : 'true');
+            submenu.classList.toggle('hidden', expanded);
+            chevron.classList.toggle('rotate-180', !expanded);
+        }
+
+        function toggleWebsiteMenu() {
+            const button = document.getElementById('website-menu-toggle');
+            const submenu = document.getElementById('website-submenu');
+            const chevron = document.getElementById('website-menu-chevron');
+            if (!button || !submenu || !chevron) return;
+
+            const expanded = button.getAttribute('aria-expanded') === 'true';
+            button.setAttribute('aria-expanded', expanded ? 'false' : 'true');
+            submenu.classList.toggle('hidden', expanded);
+            chevron.classList.toggle('rotate-180', !expanded);
+        }
+
         function toggleSidebar(open) {
             const sidebar = document.getElementById('app-sidebar');
             const backdrop = document.getElementById('sidebar-backdrop');

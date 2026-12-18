@@ -7,6 +7,7 @@ use App\Models\DisbursementRequest;
 use App\Models\FundingTransaction;
 use App\Models\PosTransaction;
 use App\Models\SantriProfile;
+use App\Models\TransactionChannelFee;
 use App\Services\FlipGatewayService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -68,6 +69,14 @@ class WaliDonaturController extends Controller
             'myFundings' => $myFundings,
             'anakDisbursements' => $anakDisbursements,
             'anakPurchases' => $anakPurchases,
+            'feePreviewConfig' => TransactionChannelFee::query()
+                ->whereIn('channel_code', ['qris', 'virtual_account'])
+                ->get()
+                ->keyBy('channel_code')
+                ->map(fn (TransactionChannelFee $fee) => [
+                    'fixed_amount' => $fee->fixed_amount,
+                    'percentage_rate' => $fee->percentage_rate,
+                ]),
         ]);
     }
 
@@ -83,7 +92,7 @@ class WaliDonaturController extends Controller
 
         $user = Auth::user();
         $setting = CooperativeSetting::current();
-        $feeSummary = $setting->calculateAdminFee((int) $data['base_amount']);
+        $feeSummary = $setting->calculateAdminFee((int) $data['base_amount'], $data['payment_channel']);
 
         if ($feeSummary['net_credited_amount'] <= 0) {
             return back()->withErrors(['base_amount' => 'Nominal harus lebih besar daripada biaya admin.'])->withInput();
@@ -100,6 +109,8 @@ class WaliDonaturController extends Controller
             'payment_channel' => $data['payment_channel'],
             'base_amount' => $feeSummary['base_amount'],
             'admin_fee' => $feeSummary['admin_fee'],
+            'gateway_fee' => $feeSummary['gateway_fee'],
+            'platform_fee' => $feeSummary['platform_fee'],
             'net_credited_amount' => $feeSummary['net_credited_amount'],
             'total_paid_amount' => $feeSummary['total_paid_amount'],
             'admin_fee_bearer' => $feeSummary['admin_fee_bearer'],

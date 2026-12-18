@@ -3,21 +3,22 @@
 Aplikasi web responsif berbasis **Laravel 12** dan **Tailwind CSS v4** untuk mengelola ekosistem keuangan santri dan kasir koperasi pesantren:
 
 - **Setoran QRIS & Virtual Account (Flip for Business):** Donatur/Wali Santri dapat mengirim titipan saldo pribadi santri maupun donasi umum yayasan.
-- **Biaya Admin Parameterized:** Yayasan dapat mengatur biaya admin secara fleksibel (default **Rp2.500**, nominal tetap atau persentase, ditanggung pengirim atau dipotong dari nominal).
+- **Biaya Transaksi Parameterized:** Admin Website dapat mengatur tarif referensi ESPAY per channel, markup platform (default **1%**), dan pihak yang menanggung biaya transaksi.
 - **Penyaluran ke E-Wallet (DANA / GoPay / ShopeePay):** Mendukung penyaluran berkala otomatis dan pengajuan santri di luar jadwal, melewati ACC Pengurus Santri, serta eksekusi via **Flip Business API** atau **Kirim Manual**.
 - **Validasi Saldo & Hold Balance:** Saldo santri yang kurang otomatis ditolak/dilewati saat penyaluran, dan saldo yang sedang mengantre pencairan otomatis di-*hold* agar tidak dobel terpakai.
 - **Kasir Koperasi (POS) Responsif:** Scan barcode kartu santri dan barcode barang (USB scanner / kamera), manajemen stok toko, potong saldo otomatis, dan cetak struk thermal `58mm`/`80mm`.
 
 ---
 
-## Peran Pengguna (5 Stakeholder)
+## Peran Pengguna (6 Stakeholder)
 
 | Role | Hak Akses Utama |
 | :--- | :--- |
-| **Donatur / Wali Santri** | Kirim titipan santri atau donasi umum via QRIS/VA, lihat rincian biaya admin, pantau saldo & riwayat transaksi anak asuh. |
+| **Donatur / Wali Santri** | Kirim titipan santri atau donasi umum via QRIS/VA, lihat rincian biaya channel dan markup, pantau saldo & riwayat transaksi anak asuh. |
 | **Santri** | Cek saldo aktif/tertahan/tersedia, kelola nomor e-wallet pribadi, ajukan pencairan di luar jadwal, lihat riwayat pencairan & belanja koperasi. |
 | **Pengurus Santri** | Kelola profil & barcode kartu santri, **ACC / Tolak** pengajuan pencairan di luar jadwal dan pengiriman manual ke e-wallet. |
-| **Admin Keuangan** | Atur biaya admin & mode penyaluran (Flip API vs Manual), kelola Kas Donasi Umum, jalankan jadwal penyaluran berkala, eksekusi antrean pencairan, dan pantau buku besar (*ledger*). |
+| **Admin Keuangan** | Atur mode penyaluran (Flip API vs Manual), kelola Kas Donasi Umum, jalankan jadwal penyaluran berkala, eksekusi antrean pencairan, dan pantau buku besar (*ledger*). |
+| **Admin Website** | Atur biaya channel ESPAY + markup transaksi, buat akun untuk semua role, dan mendelegasikan beberapa role kepada user non-Santri. |
 | **Kasir Koperasi (POS)** | Kelola master barang & stok barcode, layani belanja santri dengan scan barcode kartu & produk, serta cetak struk thermal. |
 
 ---
@@ -26,11 +27,12 @@ Aplikasi web responsif berbasis **Laravel 12** dan **Tailwind CSS v4** untuk men
 
 ```mermaid
 flowchart TD
-    subgraph Stakeholders["Pengguna Web Responsif (5 Role)"]
+    subgraph Stakeholders["Pengguna Web Responsif (6 Role)"]
         Wali["Donatur / Wali Santri"]
         Santri["Santri"]
         Pengurus["Pengurus Santri"]
         Admin["Admin Keuangan"]
+        Website["Admin Website"]
         Kasir["Kasir Koperasi (POS)"]
     end
 
@@ -39,6 +41,7 @@ flowchart TD
         SantriCtrl["SantriController"]
         PengurusCtrl["PengurusController"]
         AdminCtrl["AdminKeuanganController"]
+        WebsiteCtrl["AdminWebsiteController"]
         KasirCtrl["KasirPosController"]
         PayCtrl["PaymentController (Checkout & Webhook)"]
     end
@@ -59,6 +62,7 @@ flowchart TD
     Santri --> SantriCtrl
     Pengurus --> PengurusCtrl
     Admin --> AdminCtrl
+    Website --> WebsiteCtrl
     Kasir --> KasirCtrl
     Wali --> PayCtrl
 
@@ -69,6 +73,7 @@ flowchart TD
     PengurusCtrl --> DisbSvc
     AdminCtrl --> DisbSvc
     AdminCtrl --> WalletSvc
+    WebsiteCtrl --> DB
     KasirCtrl --> WalletSvc
 
     DisbSvc --> WalletSvc
@@ -80,7 +85,9 @@ flowchart TD
     KasirCtrl --> Printer
 ```
 
-### Alur Dana Masuk (QRIS / VA & Biaya Admin)
+### Alur Dana Masuk (QRIS / VA & Biaya Transaksi)
+
+Tarif ESPAY dipakai sebagai acuan biaya. Gateway aktif tetap Flip untuk QRIS dan Virtual Account; channel lainnya hanya konfigurasi referensi dan belum dapat dipilih untuk pembayaran.
 
 ```mermaid
 sequenceDiagram
@@ -92,8 +99,8 @@ sequenceDiagram
     participant Wallet as WalletService
 
     Wali->>Web: Pilih tujuan (Titipan Santri / Donasi Umum), nominal, channel (QRIS/VA)
-    Web->>Setting: calculateAdminFee(base_amount) [default Rp2.500]
-    Setting-->>Web: admin_fee, total_paid_amount, net_credited_amount
+    Web->>Setting: calculateAdminFee(base_amount, payment_channel)
+    Setting-->>Web: biaya channel + markup 1%, total_paid_amount, net_credited_amount
     Web->>Flip: createPaymentBill(FundingTransaction)
     Flip-->>Web: bill_id, payment_code_or_qr
     Web-->>Wali: Redirect ke /pembayaran/{referenceCode}
@@ -179,7 +186,8 @@ Password semua akun demo: `password`
 
 | Role | Email | Catatan |
 | :--- | :--- | :--- |
-| **Admin Keuangan** | `admin@pesantren.test` | Pengaturan biaya admin, kas umum, jadwal, eksekusi Flip/Manual |
+| **Admin Keuangan** | `admin@pesantren.test` | Kas umum, jadwal, eksekusi Flip/Manual |
+| **Admin Website** | `website@pesantren.test` | Parameter biaya transaksi dan pembuatan akun semua role |
 | **Pengurus Santri** | `pengurus@pesantren.test` | ACC/tolak pengajuan pencairan & kelola santri |
 | **Kasir Koperasi** | `kasir@pesantren.test` | POS scan barcode, stok barang, cetak struk |
 | **Donatur / Wali Santri** | `wali@pesantren.test` | Kirim setoran via QRIS/VA & pantau anak asuh |

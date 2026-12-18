@@ -6,7 +6,7 @@
 
 @section('content')
 <!-- KPI Summary -->
-<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
     <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
         <p class="text-xs text-slate-500">Kas Donasi Umum</p>
         <p class="text-2xl font-bold text-emerald-700 mt-1">Rp{{ number_format($setting->common_pool_balance, 0, ',', '.') }}</p>
@@ -17,8 +17,12 @@
         <p class="text-xs text-amber-600 mt-0.5">Tertahan: Rp{{ number_format($totalHeldBalance, 0, ',', '.') }}</p>
     </div>
     <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-        <p class="text-xs text-slate-500">Pendapatan Biaya Admin</p>
+        <p class="text-xs text-slate-500">Total Biaya Transaksi Terkumpul</p>
         <p class="text-2xl font-bold text-indigo-700 mt-1">Rp{{ number_format($setting->admin_fee_revenue, 0, ',', '.') }}</p>
+    </div>
+    <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+        <p class="text-xs text-slate-500">Biaya Channel (Transaksi Lunas)</p>
+        <p class="text-2xl font-bold text-amber-700 mt-1">Rp{{ number_format($setting->gateway_fee_expense, 0, ',', '.') }}</p>
     </div>
     <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
         <p class="text-xs text-slate-500">Omzet POS Koperasi Hari Ini</p>
@@ -89,34 +93,14 @@
 </div>
 
 <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-    <!-- Pengaturan Biaya Admin & Mode Flip -->
+    <!-- Pengaturan Yayasan & Mode Flip -->
     <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
-        <h3 class="text-base font-bold text-slate-900 mb-4">Pengaturan Yayasan & Biaya Admin</h3>
+        <h3 class="text-base font-bold text-slate-900 mb-4">Pengaturan Yayasan & Mode Penyaluran</h3>
         <form action="{{ route('admin.settings.update') }}" method="POST" class="space-y-3.5 text-sm">
             @csrf
             <div>
                 <label class="block text-xs font-medium text-slate-600 mb-1">Nama Yayasan / Koperasi</label>
                 <input type="text" name="foundation_name" value="{{ $setting->foundation_name }}" required class="w-full rounded-xl border border-slate-300 px-3 py-2">
-            </div>
-            <div class="grid grid-cols-2 gap-3">
-                <div>
-                    <label class="block text-xs font-medium text-slate-600 mb-1">Tipe Biaya Admin</label>
-                    <select name="admin_fee_type" class="w-full rounded-xl border border-slate-300 px-3 py-2">
-                        <option value="fixed" @selected($setting->admin_fee_type === 'fixed')>Nominal Tetap (Rp)</option>
-                        <option value="percentage" @selected($setting->admin_fee_type === 'percentage')>Persentase (%)</option>
-                    </select>
-                </div>
-                <div>
-                    <label class="block text-xs font-medium text-slate-600 mb-1">Nilai Charge (Start Rp2.500)</label>
-                    <input type="number" step="0.01" min="0" name="admin_fee_value" value="{{ $setting->admin_fee_value }}" required class="w-full rounded-xl border border-slate-300 px-3 py-2">
-                </div>
-            </div>
-            <div>
-                <label class="block text-xs font-medium text-slate-600 mb-1">Penanggung Biaya Admin</label>
-                <select name="admin_fee_bearer" class="w-full rounded-xl border border-slate-300 px-3 py-2">
-                    <option value="sender" @selected($setting->admin_fee_bearer === 'sender')>Ditambahkan ke tagihan Wali/Donatur</option>
-                    <option value="deduct_from_amount" @selected($setting->admin_fee_bearer === 'deduct_from_amount')>Dipotong dari nominal masuk</option>
-                </select>
             </div>
             <div class="grid grid-cols-2 gap-3">
                 <div>
@@ -138,6 +122,7 @@
                 Simpan Pengaturan
             </button>
         </form>
+        <p class="mt-3 text-xs text-slate-500">Tarif channel pembayaran dan markup transaksi dikelola oleh Admin Website.</p>
     </div>
 
     <!-- Alokasi Donasi Umum + Penyaluran Berkala -->
@@ -202,38 +187,4 @@
     </div>
 </div>
 
-<!-- Riwayat Mutasi Ledger Terbaru -->
-<div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
-    <h3 class="text-base font-bold text-slate-900 mb-3">Buku Besar Mutasi Keuangan (Ledger Terbaru)</h3>
-    <div class="overflow-x-auto">
-        <table class="w-full text-xs sm:text-sm text-left">
-            <thead class="text-xs uppercase text-slate-500 border-b border-slate-200">
-                <tr>
-                    <th class="py-2 pr-3">Waktu</th>
-                    <th class="py-2 pr-3">Cakupan</th>
-                    <th class="py-2 pr-3">Santri</th>
-                    <th class="py-2 pr-3">Keterangan</th>
-                    <th class="py-2 pr-3">Nominal</th>
-                    <th class="py-2 text-right">Saldo Akhir</th>
-                </tr>
-            </thead>
-            <tbody class="divide-y divide-slate-100">
-                @forelse($recentLedgers as $l)
-                    <tr>
-                        <td class="py-2 pr-3 text-xs text-slate-500">{{ $l->created_at->format('d/m H:i') }}</td>
-                        <td class="py-2 pr-3 text-xs font-semibold">{{ $l->ledger_scope === 'common_pool' ? 'Kas Umum' : 'Dompet Santri' }}</td>
-                        <td class="py-2 pr-3 text-xs">{{ $l->santri?->full_name ?? '-' }}</td>
-                        <td class="py-2 pr-3 text-xs text-slate-700">{{ $l->description }}</td>
-                        <td class="py-2 pr-3 font-semibold {{ $l->direction === 'credit' ? 'text-emerald-700' : 'text-rose-700' }}">
-                            {{ $l->direction === 'credit' ? '+' : '-' }}Rp{{ number_format($l->amount, 0, ',', '.') }}
-                        </td>
-                        <td class="py-2 text-right font-semibold">Rp{{ number_format($l->balance_after, 0, ',', '.') }}</td>
-                    </tr>
-                @empty
-                    <tr><td colspan="6" class="py-5 text-center text-xs text-slate-400">Belum ada mutasi tercatat.</td></tr>
-                @endforelse
-            </tbody>
-        </table>
-    </div>
-</div>
 @endsection

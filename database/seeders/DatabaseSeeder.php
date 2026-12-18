@@ -53,6 +53,8 @@ class DatabaseSeeder extends Seeder
             ['name' => 'Ahmad Fauzan', 'password' => 'password', 'role' => User::ROLE_SANTRI, 'phone' => '0815555555']
         );
 
+        $this->call(AdminWebsiteSeeder::class);
+
         $ahmad = SantriProfile::updateOrCreate(
             ['nis' => '2026001'],
             [

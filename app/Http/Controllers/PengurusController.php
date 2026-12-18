@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\DisbursementRequest;
+use App\Models\FundingTransaction;
 use App\Models\SantriProfile;
 use App\Models\User;
 use App\Services\DisbursementService;
@@ -12,6 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
+use Illuminate\Http\JsonResponse;
 
 class PengurusController extends Controller
 {
@@ -47,12 +49,42 @@ class PengurusController extends Controller
             ->orderBy('name')
             ->get();
 
+        $fundingHistory = FundingTransaction::query()
+            ->with('donor', 'santri')
+            ->where('target_type', FundingTransaction::TARGET_SANTRI)
+            ->where('status', FundingTransaction::STATUS_PAID)
+            ->latest('paid_at')
+            ->limit(30)
+            ->get();
+
         return view('pengurus.dashboard', [
             'pendingApprovals' => $pendingApprovals,
             'recentDecisions' => $recentDecisions,
             'santris' => $santris,
             'waliUsers' => $waliUsers,
             'santriUsers' => $santriUsers,
+            'fundingHistory' => $fundingHistory,
+        ]);
+    }
+
+    public function disbursementHistory(): JsonResponse
+    {
+        $history = DisbursementRequest::query()
+            ->with('santri', 'approver', 'processor', 'requester')
+            ->where('status', '!=', DisbursementRequest::STATUS_PENDING)
+            ->latest('processed_at')
+            ->latest('approved_at')
+            ->latest()
+            ->limit(30)
+            ->get();
+
+        $html = view('pengurus.partials.disbursement-history', [
+            'recentDecisions' => $history,
+        ])->render();
+
+        return response()->json([
+            'html' => $html,
+            'count' => $history->count(),
         ]);
     }
 

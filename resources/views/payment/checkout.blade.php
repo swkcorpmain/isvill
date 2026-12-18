@@ -33,7 +33,15 @@
             <span class="font-medium">Rp{{ number_format($transaction->base_amount, 0, ',', '.') }}</span>
         </div>
         <div class="flex justify-between">
-            <span class="text-slate-600">Biaya Admin ({{ $transaction->admin_fee_bearer === 'sender' ? 'Ditanggung Pengirim' : 'Dipotong dari Nominal' }})</span>
+            <span class="text-slate-600">Biaya channel (acuan ESPAY)</span>
+            <span class="font-medium">Rp{{ number_format($transaction->gateway_fee, 0, ',', '.') }}</span>
+        </div>
+        <div class="flex justify-between">
+            <span class="text-slate-600">Markup transaksi</span>
+            <span class="font-medium">Rp{{ number_format($transaction->platform_fee, 0, ',', '.') }}</span>
+        </div>
+        <div class="flex justify-between">
+            <span class="text-slate-600">Total biaya ({{ $transaction->admin_fee_bearer === 'sender' ? 'Ditanggung Pengirim' : 'Dipotong dari Nominal' }})</span>
             <span class="font-medium">Rp{{ number_format($transaction->admin_fee, 0, ',', '.') }}</span>
         </div>
         <div class="flex justify-between">

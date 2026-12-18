@@ -36,6 +36,7 @@
                         ['email' => 'kasir@pesantren.test', 'label' => 'Kasir Koperasi'],
                         ['email' => 'wali@pesantren.test', 'label' => 'Wali / Donatur'],
                         ['email' => 'santri@pesantren.test', 'label' => 'Santri (Ahmad)'],
+                        ['email' => 'website@pesantren.test', 'label' => 'Admin Website'],
                     ] as $demo)
                         <button type="button" onclick="fillDemo('{{ $demo['email'] }}')" class="text-left px-3 py-2 rounded-lg bg-emerald-800/70 hover:bg-emerald-700 transition cursor-pointer">
                             <div class="font-semibold text-white">{{ $demo['label'] }}</div>

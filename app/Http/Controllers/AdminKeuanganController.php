@@ -12,10 +12,16 @@ use App\Models\WalletLedger;
 use App\Services\DisbursementService;
 use App\Services\WalletService;
 use DomainException;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
+use OpenSpout\Common\Entity\Row;
+use OpenSpout\Writer\XLSX\Writer as XlsxWriter;
+use RuntimeException;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class AdminKeuanganController extends Controller
 {
@@ -54,12 +60,6 @@ class AdminKeuanganController extends Controller
             ->limit(15)
             ->get();
 
-        $recentLedgers = WalletLedger::query()
-            ->with('santri', 'creator')
-            ->latest()
-            ->limit(20)
-            ->get();
-
         $schedules = DisbursementSchedule::query()->latest()->get();
         $santris = SantriProfile::query()->where('is_active', true)->orderBy('full_name')->get();
         $posRevenueToday = (int) PosTransaction::query()->whereDate('created_at', today())->sum('total_amount');
@@ -71,27 +71,143 @@ class AdminKeuanganController extends Controller
             'approvedQueue' => $approvedQueue,
             'disbursementHistory' => $disbursementHistory,
             'recentFundings' => $recentFundings,
-            'recentLedgers' => $recentLedgers,
             'schedules' => $schedules,
             'santris' => $santris,
             'posRevenueToday' => $posRevenueToday,
         ]);
     }
 
+    public function ledger(): View
+    {
+        $ledgerFilters = [];
+        $recentLedgers = $this->ledgerQuery($ledgerFilters)
+            ->limit(15)
+            ->get();
+
+        return view('admin.ledger', [
+            'recentLedgers' => $recentLedgers,
+            'ledgerFilters' => $ledgerFilters,
+        ]);
+    }
+
+    public function filterLedgers(Request $request): JsonResponse
+    {
+        $filters = $request->validate($this->ledgerFilterRules());
+
+        $ledgers = $this->ledgerQuery($filters)
+            ->limit(15)
+            ->get();
+
+        return response()->json([
+            'html' => view('admin.partials.ledger-table', [
+                'recentLedgers' => $ledgers,
+                'ledgerFilters' => $filters,
+            ])->render(),
+        ]);
+    }
+
+    public function exportLedgers(Request $request): BinaryFileResponse
+    {
+        $filters = $request->validate($this->ledgerFilterRules());
+        $ledgers = $this->ledgerQuery($filters)->limit(15)->get();
+        $filePath = tempnam(sys_get_temp_dir(), 'isvill-ledger-');
+
+        if ($filePath === false) {
+            throw new RuntimeException('Tidak dapat menyiapkan file ekspor Buku Besar.');
+        }
+
+        $writer = new XlsxWriter;
+
+        try {
+            $writer->openToFile($filePath);
+            $writer->getCurrentSheet()->setName('Buku Besar');
+            $writer->addRow(Row::fromValues([
+                'Waktu',
+                'Cakupan',
+                'Santri',
+                'Keterangan',
+                'Nominal',
+                'Saldo Akhir',
+            ]));
+
+            foreach ($ledgers as $ledger) {
+                $writer->addRow(Row::fromValues([
+                    $ledger->created_at->format('d/m/Y H:i:s'),
+                    $ledger->ledger_scope === WalletLedger::SCOPE_COMMON_POOL ? 'Kas Umum' : 'Dompet Santri',
+                    $ledger->santri?->full_name ?? '-',
+                    $ledger->description,
+                    $ledger->direction === 'credit' ? $ledger->amount : -$ledger->amount,
+                    $ledger->balance_after,
+                ]));
+            }
+
+            $writer->close();
+        } catch (\Throwable $exception) {
+            $writer->close();
+            if (is_file($filePath)) {
+                unlink($filePath);
+            }
+
+            throw $exception;
+        }
+
+        return response()->download(
+            $filePath,
+            'buku-besar-'.now()->format('Ymd-His').'.xlsx',
+            ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']
+        )->deleteFileAfterSend(true);
+    }
+
+    private function ledgerFilterRules(): array
+    {
+        return [
+            'date' => ['nullable', 'date_format:Y-m-d'],
+            'scope' => ['nullable', 'in:santri,common_pool'],
+            'santri' => ['nullable', 'string', 'max:120'],
+            'description' => ['nullable', 'string', 'max:255'],
+            'direction' => ['nullable', 'in:credit,debit'],
+            'amount_min' => ['nullable', 'integer', 'min:0'],
+            'amount_max' => ['nullable', 'integer', 'min:0'],
+            'balance_min' => ['nullable', 'integer', 'min:0'],
+            'balance_max' => ['nullable', 'integer', 'min:0'],
+        ];
+    }
+
+    private function ledgerQuery(array $filters): Builder
+    {
+        return WalletLedger::query()
+            ->with('santri', 'creator')
+            ->when(
+                ! empty($filters['date']),
+                fn ($query) => $query->whereDate('created_at', $filters['date']),
+                fn ($query) => $query->where('created_at', '>=', today()->subDays(2)->startOfDay())
+            )
+            ->when($filters['scope'] ?? null, fn ($query, $scope) => $query->where('ledger_scope', $scope))
+            ->when($filters['santri'] ?? null, fn ($query, $santri) => $query->whereHas(
+                'santri',
+                fn ($santriQuery) => $santriQuery->where('full_name', 'like', '%'.$santri.'%')
+                    ->orWhere('nis', 'like', '%'.$santri.'%')
+            ))
+            ->when($filters['description'] ?? null, fn ($query, $description) => $query->where('description', 'like', '%'.$description.'%'))
+            ->when($filters['direction'] ?? null, fn ($query, $direction) => $query->where('direction', $direction))
+            ->when(isset($filters['amount_min']), fn ($query) => $query->where('amount', '>=', $filters['amount_min']))
+            ->when(isset($filters['amount_max']), fn ($query) => $query->where('amount', '<=', $filters['amount_max']))
+            ->when(isset($filters['balance_min']), fn ($query) => $query->where('balance_after', '>=', $filters['balance_min']))
+            ->when(isset($filters['balance_max']), fn ($query) => $query->where('balance_after', '<=', $filters['balance_max']))
+            ->latest();
+    }
+
     public function updateSettings(Request $request): RedirectResponse
     {
         $data = $request->validate([
             'foundation_name' => ['required', 'string', 'max:120'],
-            'admin_fee_type' => ['required', 'in:fixed,percentage'],
-            'admin_fee_value' => ['required', 'numeric', 'min:0'],
-            'admin_fee_bearer' => ['required', 'in:sender,deduct_from_amount'],
             'disbursement_mode' => ['required', 'in:manual,flip_api'],
             'flip_environment' => ['required', 'in:sandbox,production'],
         ]);
 
         CooperativeSetting::current()->update($data);
 
-        return back()->with('success', 'Pengaturan biaya admin dan mode penyaluran berhasil disimpan.');
+        return back()->with('success', 'Pengaturan yayasan dan mode penyaluran berhasil disimpan.');
     }
 
     public function allocateCommonPool(Request $request): RedirectResponse
@@ -152,8 +268,8 @@ class AdminKeuanganController extends Controller
         return back()->with(
             'success',
             "Penyaluran '{$schedule->title}' dijalankan: {$summary['created']} pengajuan dibuat, "
-            . "{$summary['skipped_insufficient_balance']} dilewati (saldo kurang), "
-            . "{$summary['skipped_no_ewallet']} dilewati (belum isi e-wallet)."
+            ."{$summary['skipped_insufficient_balance']} dilewati (saldo kurang), "
+            ."{$summary['skipped_no_ewallet']} dilewati (belum isi e-wallet)."
         );
     }
 

@@ -36,11 +36,9 @@
     <!-- Form Kirim Uang -->
     <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
         <h3 class="text-base font-bold text-slate-900">Kirim Dana via QRIS / VA</h3>
-        <p class="text-xs text-slate-500 mt-0.5">Biaya admin saat ini:
-            <strong>
-                {{ $setting->admin_fee_type === 'percentage' ? $setting->admin_fee_value . '%' : 'Rp' . number_format($setting->admin_fee_value, 0, ',', '.') }}
-            </strong>
-            ({{ $setting->admin_fee_bearer === 'sender' ? 'ditambahkan ke tagihan' : 'dipotong dari nominal' }})
+        <p class="text-xs text-slate-500 mt-0.5">
+            Biaya mengikuti acuan tarif ESPAY per channel ditambah markup {{ number_format($setting->platform_fee_percentage, 2, ',', '.') }}%.
+            {{ $setting->admin_fee_bearer === 'sender' ? 'Biaya ditambahkan ke tagihan.' : 'Biaya dipotong dari nominal.' }}
         </p>
 
         <form action="{{ route('wali.funding.store') }}" method="POST" class="mt-4 space-y-4">
@@ -70,7 +68,7 @@
 
             <div>
                 <label class="block text-sm font-medium text-slate-700 mb-1">Metode Pembayaran</label>
-                <select name="payment_channel" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm">
+                <select name="payment_channel" onchange="recalcFee()" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm">
                     @foreach(\App\Models\FundingTransaction::CHANNELS as $key => $label)
                         <option value="{{ $key }}" @selected(old('payment_channel') === $key)>{{ $label }}</option>
                     @endforeach
@@ -84,7 +82,15 @@
 
             <div class="rounded-xl bg-slate-50 border border-slate-200 p-3.5 text-xs space-y-1.5">
                 <div class="flex justify-between">
-                    <span class="text-slate-600">Biaya Admin</span>
+                    <span class="text-slate-600">Biaya channel (acuan ESPAY)</span>
+                    <span id="preview-gateway-fee" class="font-semibold">Rp0</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-slate-600">Markup transaksi ({{ number_format($setting->platform_fee_percentage, 2, ',', '.') }}%)</span>
+                    <span id="preview-platform-fee" class="font-semibold">Rp0</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-slate-600">Total biaya</span>
                     <span id="preview-fee" class="font-semibold">Rp0</span>
                 </div>
                 <div class="flex justify-between">
@@ -186,8 +192,8 @@
 
 @push('scripts')
 <script>
-    const feeType = @json($setting->admin_fee_type);
-    const feeValue = {{ (float) $setting->admin_fee_value }};
+    const feeConfigurations = @json($feePreviewConfig);
+    const platformFeePercentage = {{ (float) $setting->platform_fee_percentage }};
     const feeBearer = @json($setting->admin_fee_bearer);
 
     function formatRp(num) {
@@ -201,10 +207,17 @@
 
     function recalcFee() {
         const base = parseInt(document.getElementById('base-amount-input').value || '0', 10);
-        const fee = feeType === 'percentage' ? Math.round(base * (feeValue / 100)) : Math.round(feeValue);
+        const selectedChannel = document.querySelector('[name="payment_channel"]').value;
+        const feeCode = selectedChannel === 'qris' ? 'qris' : 'virtual_account';
+        const channelFee = feeConfigurations[feeCode];
+        const gatewayFee = channelFee.fixed_amount + Math.round(base * (channelFee.percentage_rate / 100));
+        const platformFee = Math.round(base * (platformFeePercentage / 100));
+        const fee = gatewayFee + platformFee;
         const net = feeBearer === 'deduct_from_amount' ? Math.max(0, base - fee) : base;
         const total = feeBearer === 'deduct_from_amount' ? base : base + fee;
 
+        document.getElementById('preview-gateway-fee').textContent = formatRp(gatewayFee);
+        document.getElementById('preview-platform-fee').textContent = formatRp(platformFee);
         document.getElementById('preview-fee').textContent = formatRp(fee);
         document.getElementById('preview-net').textContent = formatRp(net);
         document.getElementById('preview-total').textContent = formatRp(total);

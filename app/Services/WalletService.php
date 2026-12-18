@@ -42,6 +42,9 @@ class WalletService
             if ($tx->admin_fee > 0) {
                 $setting->increment('admin_fee_revenue', $tx->admin_fee);
             }
+            if ($tx->gateway_fee > 0) {
+                $setting->increment('gateway_fee_expense', $tx->gateway_fee);
+            }
 
             if ($tx->target_type === FundingTransaction::TARGET_SANTRI && $tx->santri_id) {
                 /** @var SantriProfile $santri */

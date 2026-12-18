@@ -23,6 +23,14 @@ class FundingTransaction extends Model
         'va_mandiri' => 'Virtual Account Mandiri',
     ];
 
+    public const CHANNEL_FEE_CODES = [
+        'qris' => 'qris',
+        'va_bca' => 'virtual_account',
+        'va_bni' => 'virtual_account',
+        'va_bri' => 'virtual_account',
+        'va_mandiri' => 'virtual_account',
+    ];
+
     protected $fillable = [
         'reference_code',
         'donor_user_id',
@@ -34,6 +42,8 @@ class FundingTransaction extends Model
         'payment_channel',
         'base_amount',
         'admin_fee',
+        'gateway_fee',
+        'platform_fee',
         'net_credited_amount',
         'total_paid_amount',
         'admin_fee_bearer',
@@ -51,6 +61,8 @@ class FundingTransaction extends Model
         return [
             'base_amount' => 'integer',
             'admin_fee' => 'integer',
+            'gateway_fee' => 'integer',
+            'platform_fee' => 'integer',
             'net_credited_amount' => 'integer',
             'total_paid_amount' => 'integer',
             'paid_at' => 'datetime',

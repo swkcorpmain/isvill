@@ -21,6 +21,8 @@ class CooperativeSetting extends Model
         'admin_fee_type',
         'admin_fee_value',
         'admin_fee_bearer',
+        'platform_fee_percentage',
+        'gateway_fee_expense',
         'disbursement_mode',
         'flip_environment',
         'common_pool_balance',
@@ -31,6 +33,8 @@ class CooperativeSetting extends Model
     {
         return [
             'admin_fee_value' => 'float',
+            'platform_fee_percentage' => 'float',
+            'gateway_fee_expense' => 'integer',
             'common_pool_balance' => 'integer',
             'admin_fee_revenue' => 'integer',
         ];
@@ -45,6 +49,8 @@ class CooperativeSetting extends Model
                 'admin_fee_type' => self::FEE_FIXED,
                 'admin_fee_value' => 2500,
                 'admin_fee_bearer' => self::BEARER_SENDER,
+                'platform_fee_percentage' => 1,
+                'gateway_fee_expense' => 0,
                 'disbursement_mode' => self::DISBURSE_MANUAL,
                 'flip_environment' => 'sandbox',
                 'common_pool_balance' => 0,
@@ -72,15 +78,18 @@ class CooperativeSetting extends Model
     /**
      * Compute admin fee, total paid by sender, and net amount credited.
      *
-     * @return array{base_amount:int,admin_fee:int,total_paid_amount:int,net_credited_amount:int,admin_fee_bearer:string}
+     * @return array{base_amount:int,admin_fee:int,gateway_fee:int,platform_fee:int,total_paid_amount:int,net_credited_amount:int,admin_fee_bearer:string}
      */
-    public function calculateAdminFee(int $baseAmount): array
+    public function calculateAdminFee(int $baseAmount, string $paymentChannel = 'qris'): array
     {
-        $adminFee = $this->admin_fee_type === self::FEE_PERCENTAGE
-            ? (int) round($baseAmount * ($this->admin_fee_value / 100))
-            : (int) round($this->admin_fee_value);
+        $feeChannel = FundingTransaction::CHANNEL_FEE_CODES[$paymentChannel] ?? $paymentChannel;
+        $channelFee = TransactionChannelFee::query()
+            ->where('channel_code', $feeChannel)
+            ->firstOrFail();
 
-        $adminFee = max(0, $adminFee);
+        $gatewayFee = $channelFee->calculateFee($baseAmount);
+        $platformFee = (int) round($baseAmount * ($this->platform_fee_percentage / 100));
+        $adminFee = $gatewayFee + $platformFee;
 
         if ($this->admin_fee_bearer === self::BEARER_DEDUCT) {
             $netCredited = max(0, $baseAmount - $adminFee);
@@ -93,6 +102,8 @@ class CooperativeSetting extends Model
         return [
             'base_amount' => $baseAmount,
             'admin_fee' => $adminFee,
+            'gateway_fee' => $gatewayFee,
+            'platform_fee' => $platformFee,
             'total_paid_amount' => $totalPaid,
             'net_credited_amount' => $netCredited,
             'admin_fee_bearer' => $this->admin_fee_bearer,
